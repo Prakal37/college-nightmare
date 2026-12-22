@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The College Nightmare — The College Chronicles</title>
+  <link rel="stylesheet" href="./css/world1.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="3D game view"></canvas>
+
+    <!-- Shared HUD -->
+    <div id="hud" hidden>
+      <div class="hud-top">
+        <div class="hud-panel hud-mission">
+          <span class="hud-eyebrow" id="hud-world">World 1 — Cursed Academy</span>
+          <strong class="hud-title" id="hud-title">The Golden Gate</strong>
+        </div>
+        <div class="hud-panel hud-timer">
+          <span class="hud-eyebrow" id="hud-timer-label">TIME</span>
+          <strong id="hud-timer">00:00</strong>
+        </div>
+        <div class="hud-panel hud-score">
+          <span class="hud-eyebrow">SCORE</span>
+          <strong><span id="hud-score">0</span><small>/100</small></strong>
+          <span class="hud-cgpa" id="hud-cgpa">CGPA —</span>
+        </div>
+      </div>
+
+      <aside class="hud-panel hud-objectives" id="hud-objectives" hidden>
+        <h3>Objectives</h3>
+        <ul id="objective-list"></ul>
+      </aside>
+
+      <div id="interact-prompt" hidden><kbd>E</kbd><span id="interact-prompt-text"></span></div>
+      <div id="click-hint" hidden>Click the scene to capture the mouse for camera control</div>
+      <div id="controls-hint" hidden>
+        <span><kbd>WASD</kbd> move</span>
+        <span><kbd>Shift</kbd> run</span>
+        <span><kbd>Mouse</kbd> camera</span>
+        <span><kbd>E</kbd> interact</span>
+        <span><kbd>Esc</kbd> pause</span>
+      </div>
+    </div>
+
+    <!-- Start screen with painted menu image and transparent hotspots -->
+    <section id="screen-menu" class="screen">
+      <div class="menu-stage">
+        <img class="menu-bg" src="./assets/menu.jpg" alt="College Nightmare — The College Chronicles" draggable="false" />
+        <button class="menu-hotspot" data-action="new" aria-label="New Game" title="New Game"></button>
+        <button class="menu-hotspot" data-action="continue" aria-label="Continue Game" title="Continue Game"></button>
+        <button class="menu-hotspot" data-action="settings" aria-label="Settings" title="Settings"></button>
+        <button class="menu-hotspot" data-action="exit" aria-label="Exit" title="Exit"></button>
+        <p id="menu-save-note" class="menu-save-note" hidden></p>
+      </div>
+    </section>
+
+    <!-- Player name + story intro -->
+    <section id="screen-name" class="screen overlay-screen" hidden>
+      <div class="panel panel-wide">
+        <p class="eyebrow">Enrolment — First Year</p>
+        <h1>The Gate Is Open</h1>
+        <p class="lede">
+          You have been accepted to the College Chronicles — a golden academy ruled by witches.
+          Survive four years, break the curse, and defeat the Witch Queen to graduate.
+        </p>
+        <p class="story">
+          For now, only your first year matters. Step through the golden gate of the Cursed Academy,
+          complete your four first-year trials, and earn the title <em>First-Year Survivor</em>.
+        </p>
+        <form id="name-form" autocomplete="off" novalidate>
+          <label for="player-name">What is your name, first-year?</label>
+          <input id="player-name" name="playerName" type="text" maxlength="20" placeholder="e.g. Alex" spellcheck="false" />
+          <p id="name-error" class="form-error" role="alert"></p>
+          <p id="name-overwrite-note" class="form-note" hidden>Starting a new game replaces the saved journey for <strong id="name-overwrite-name"></strong>.</p>
+          <div class="button-row">
+            <button type="button" class="btn btn-ghost" data-action="menu">Back to Menu</button>
+            <button type="submit" class="btn btn-gold">Begin Your First Year</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="screen-settings" class="screen overlay-screen" hidden>
+      <div class="panel">
+        <p class="eyebrow">Options</p>
+        <h1>Settings</h1>
+        <div class="setting-row">
+          <label for="setting-sensitivity">Mouse camera sensitivity</label>
+          <div class="slider-wrap">
+            <input id="setting-sensitivity" type="range" min="0.4" max="2.5" step="0.05" value="1" />
+            <output id="sensitivity-value" for="setting-sensitivity">1.00×</output>
+          </div>
+        </div>
+        <div class="controls-card">
+          <h3>Controls</h3>
+          <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;•&nbsp; <kbd>Shift</kbd> run &nbsp;•&nbsp; <kbd>Mouse</kbd> rotate camera (click scene or drag)</p>
+          <p><kbd>E</kbd> interact &nbsp;•&nbsp; <kbd>Esc</kbd> pause</p>
+        </div>
+        <div class="button-row">
+          <button type="button" class="btn btn-gold" data-action="settings-back">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exit -->
+    <section id="screen-exit" class="screen overlay-screen" hidden>
+      <div class="panel">
+        <p class="eyebrow">Until next term</p>
+        <h1>The Gate Closes</h1>
+        <p class="lede">Your progress has been saved. You can close this tab now — the Witch Queen will still be here when you return.</p>
+        <div class="button-row">
+          <button type="button" class="btn btn-gold" data-action="exit-back">Return to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Academy level map (all levels unlocked) -->
+    <section id="overlay-map" class="screen overlay-screen" hidden>
+      <div class="panel panel-wide map-panel">
+        <div class="map-head">
+          <div>
+            <p class="eyebrow">World 1 • Cursed Academy</p>
+            <h1>Academy Map</h1>
+            <p class="map-sub" id="map-sub">All levels are unlocked — pick any task.</p>
+          </div>
+          <div class="map-score">
+            <span>World 1 CGPA</span>
+            <strong id="map-cgpa">—</strong>
+          </div>
+        </div>
+        <div class="map-grid" id="map-levels"></div>
+        <div class="button-row">
+          <button type="button" class="btn btn-ghost" data-action="map-menu">Back to Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mission intro -->
+    <section id="overlay-mission-intro" class="screen overlay-screen" hidden>
+      <div class="panel panel-wide">
+        <p class="eyebrow" id="intro-number">World 1 • Mission 1 of 4</p>
+        <h1 id="intro-title">First Day</h1>
+        <p class="lede" id="intro-summary"></p>
+        <p class="story" id="intro-story"></p>
+        <div class="brief-grid">
+          <div>
+            <h3>Objectives</h3>
+            <ul class="brief-list" id="intro-objectives"></ul>
+          </div>
+          <div>
+            <h3>Scoring</h3>
+            <p id="intro-scoring" class="brief-text"></p>
+          </div>
+        </div>
+        <div class="button-row">
+          <button type="button" class="btn btn-ghost" data-action="intro-map">Back to Map</button>
+          <button type="button" class="btn btn-ghost" data-action="intro-quit">Quit to Menu</button>
+          <button type="button" class="btn btn-gold" id="btn-begin-mission">Begin Mission</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mission complete (success) -->
+    <section id="overlay-mission-complete" class="screen overlay-screen" hidden>
+      <div class="panel panel-wide success-panel">
+        <p class="eyebrow">Mission Complete</p>
+        <h1 id="complete-title">First Day</h1>
+        <div class="result-score"><span id="complete-score">100</span><small>/ 100</small></div>
+        <p class="lede" id="complete-detail"></p>
+        <p class="result-cgpa">World 1 CGPA: <strong id="complete-cgpa">—</strong></p>
+        <div class="button-row">
+          <button type="button" class="btn btn-ghost" data-action="complete-quit">Quit to Menu</button>
+          <button type="button" class="btn btn-gold" id="btn-complete-next">Next Mission</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Failure -->
+    <section id="overlay-failure" class="screen overlay-screen" hidden>
+      <div class="panel panel-wide failure-panel">
+        <p class="eyebrow">Mission Failed</p>
+        <h1 id="failure-title">Time's Up</h1>
+        <p class="lede" id="failure-reason"></p>
+        <p class="result-cgpa" id="failure-score" hidden></p>
+        <div class="button-row">
+          <button type="button" class="btn btn-ghost" data-action="failure-map">Back to Map</button>
+          <button type="button" class="btn btn-ghost" data-action="failure-quit">Quit to Menu</button>
+          <button type="button" class="btn btn-gold" id="btn-retry-mission">Retry Mission</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- World 1 complete success -->
+    <section id="overlay-world-complete" class="screen overlay-screen" hidden>
+      <div class="panel panel-wide success-panel">
+        <p class="eyebrow">World 1 Cleared</p>
+        <h1>Cursed Academy Survived</h1>
+        <p class="lede" id="world-complete-name">Well fought, first-year.</p>
+        <table class="score-table">
+          <thead>
+            <tr><th>Mission</th><th>Score</th></tr>
+          </thead>
+          <tbody id="world-results-rows"></tbody>
+        </table>
+        <div class="world-cgpa-box">
+          <span>World 1 CGPA</span>
+          <strong id="world-cgpa">0.00 / 10</strong>
+        </div>
+        <div class="award-badge">
+          <span class="award-star">★</span>
+          <div>
+            <small>Award Unlocked</small>
+            <strong id="world-award">First-Year Survivor</strong>
+          </div>
+        </div>
+        <p class="save-note" id="world-save-note">Progress saved to this browser.</p>
+        <div class="button-row">
+          <button type="button" class="btn btn-gold" data-action="world-menu">Back to Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause -->
+    <section id="overlay-pause" class="screen overlay-screen" hidden>
+      <div class="panel">
+        <p class="eyebrow">Take a breath</p>
+        <h1>Paused</h1>
+        <p class="lede" id="pause-subtitle">The academy waits.</p>
+        <div class="pause-buttons">
+          <button type="button" class="btn btn-gold" id="btn-resume">Resume</button>
+          <button type="button" class="btn btn-ghost" id="btn-restart-mission">Restart Mission</button>
+          <button type="button" class="btn btn-ghost" id="btn-pause-settings">Settings</button>
+          <button type="button" class="btn btn-ghost" id="btn-pause-quit">Quit to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reusable quiz mechanic UI -->
+    <section id="overlay-quiz" class="screen overlay-screen" hidden>
+      <div class="panel panel-wide quiz-panel" id="quiz-content"></div>
+    </section>
+
+    <!-- Reusable order mechanic UI (for Worlds 2-4) -->
+    <section id="overlay-order" class="screen overlay-screen" hidden>
+      <div class="panel panel-wide order-panel" id="order-content"></div>
+    </section>
+
+    <!-- Gate transformation / scene transition -->
+    <div id="scene-fade" hidden>
+      <div id="scene-fade-text"></div>
+    </div>
+
+    <!-- Fatal error -->
+    <section id="fatal-error" class="screen overlay-screen" hidden>
+      <div class="panel">
+        <p class="eyebrow">Something went wrong</p>
+        <h1>The Academy Is Dark</h1>
+        <p class="lede" id="fatal-message">The game could not start. Check your internet connection (Three.js loads from a CDN) and reload.</p>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/world1-app.js"></script>
+  <script>
+    // If the CDN module or app fails to boot, surface a readable message.
+    setTimeout(function () {
+      if (!window.__collegeNightmareBooted) {
+        var fatal = document.getElementById('fatal-error');
+        if (fatal) {
+          fatal.hidden = false;
+          var menu = document.getElementById('screen-menu');
+          if (menu) menu.hidden = true;
+        }
+      }
+    }, 10000);
+  </script>
+</body>
+</html>
