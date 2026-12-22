@@ -1,0 +1,23 @@
+{
+  "name": "college-nightmare",
+  "private": true,
+  "version": "1.0.0",
+  "description": "College Nightmare - The College Chronicles. A 3D browser game built with Three.js.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5188",
+    "start": "vite --host 127.0.0.1 --port 5188",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "^5.2.5",
+    "@fontsource/inter": "^5.2.5",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0",
+    "vite": "^7.2.4"
+  }
+}

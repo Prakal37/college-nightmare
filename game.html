@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#100620" />
+    <meta name="description" content="College Nightmare - The College Chronicles: survive four cursed years, defeat the Witch Queen and graduate." />
+    <title>College Nightmare - The College Chronicles</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23150a2e'/%3E%3Ccircle cx='32' cy='30' r='14' fill='%23f4c869'/%3E%3Ccircle cx='38' cy='26' r='12' fill='%23150a2e'/%3E%3Ccircle cx='20' cy='14' r='1.6' fill='%23ffffff'/%3E%3Ccircle cx='48' cy='44' r='1.6' fill='%23ff8df0'/%3E%3Ccircle cx='14' cy='44' r='1.2' fill='%23b388ff'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body data-theme="menu">
+    <div id="app">
+      <!-- ============================ START SCREEN ============================ -->
+      <section id="screen-menu" class="screen is-active" aria-label="Main menu">
+        <div class="menu-stage" id="menu-stage">
+          <img class="menu-art" src="./assets/menu.jpg" alt="College Nightmare: The College Chronicles" draggable="false" />
+          <!-- Transparent clickable hotspots layered over the painted buttons.
+               Left 14%-39%, top 54-62% / 63-71% / 72-80% / 81-89%. -->
+          <button class="menu-hotspot" data-menu="new" type="button" style="--top: 54%" aria-label="New Game"></button>
+          <button class="menu-hotspot" data-menu="continue" type="button" style="--top: 63%" aria-label="Continue Game"></button>
+          <button class="menu-hotspot" data-menu="settings" type="button" style="--top: 72%" aria-label="Settings"></button>
+          <button class="menu-hotspot" data-menu="exit" type="button" style="--top: 81%" aria-label="Exit"></button>
+          <div class="menu-toast" id="menu-toast" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- ============================== GAME SCREEN ============================== -->
+      <section id="screen-game" class="screen" aria-label="Game">
+        <canvas id="game-canvas" aria-label="3D game world"></canvas>
+        <div class="game-vignette" aria-hidden="true"></div>
+        <div class="screen-fx" id="screen-fx" aria-hidden="true"></div>
+
+        <div id="hud" class="hud">
+          <div class="hud-panel hud-left">
+            <div class="hud-kicker">
+              <span id="hud-year">Year 1</span>
+              <span class="dot"></span>
+              <span id="hud-world">The Enchanted Campus</span>
+            </div>
+            <div class="hud-mission" id="hud-mission">Lost Student IDs</div>
+            <div class="hud-objective" id="hud-objective">Find your 3 student IDs</div>
+            <div class="hud-progress" id="hud-progress"></div>
+          </div>
+
+          <div class="hud-panel hud-center">
+            <div class="hud-timer-wrap">
+              <span class="hud-label">Time</span>
+              <span class="hud-timer" id="hud-timer">00:00</span>
+            </div>
+            <div class="hud-countdown" id="hud-countdown" hidden>
+              <span class="hud-label" id="hud-countdown-label">Countdown</span>
+              <span id="hud-countdown-value">0:45</span>
+            </div>
+          </div>
+
+          <div class="hud-panel hud-right">
+            <div class="hud-stat">
+              <span class="hud-label">Score</span>
+              <span class="hud-stat-value" id="hud-score">—</span>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-label">CGPA</span>
+              <span class="hud-stat-value" id="hud-cgpa">—</span>
+            </div>
+            <button id="hud-mute" class="icon-btn" type="button" aria-label="Mute sound" title="Mute sound (M)"></button>
+          </div>
+        </div>
+
+        <div id="interact-prompt" class="interact-prompt" hidden>
+          <span class="key-cap">E</span>
+          <span id="interact-text">Interact</span>
+        </div>
+
+        <div id="world-intro" class="world-intro" hidden>
+          <div class="world-intro-year" id="world-intro-year">Year 1</div>
+          <div class="world-intro-name" id="world-intro-name">The Enchanted Campus</div>
+          <div class="world-intro-line" id="world-intro-line"></div>
+        </div>
+
+        <div id="toasts" class="toasts" aria-live="polite"></div>
+      </section>
+
+      <!-- ============================ GRADUATION SCREEN ============================ -->
+      <section id="screen-graduation" class="screen" aria-label="Graduation">
+        <div class="grad-content" id="grad-content"></div>
+      </section>
+
+      <!-- Overlays: quiz, order, pause, settings, maps, results -->
+      <div id="modal-root"></div>
+      <div id="fatal-error" class="fatal-error" hidden></div>
+    </div>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
