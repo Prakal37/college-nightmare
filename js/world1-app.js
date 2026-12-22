@@ -16,7 +16,7 @@ import { clampScore, computeCgpa, formatCgpa, buildWorld1Results, WORLD_1_AWARD 
 import { loadSave, writeSave, clearSave, loadSettings, writeSettings } from './world1-save.js';
 
 const $ = (id) => document.getElementById(id);
-const screens = ['screen-menu', 'screen-name', 'screen-settings', 'screen-exit', 'overlay-map', 'overlay-mission-intro', 'overlay-mission-complete', 'overlay-failure', 'overlay-world-complete', 'overlay-pause', 'fatal-error'].map($);
+const screens = ['screen-menu', 'screen-name', 'screen-settings', 'screen-exit', 'overlay-map', 'overlay-rune', 'overlay-mission-intro', 'overlay-mission-complete', 'overlay-failure', 'overlay-world-complete', 'overlay-pause', 'fatal-error'].map($);
 
 function formatClock(seconds) {
   const s = Math.max(0, Math.floor(seconds));
@@ -81,6 +81,11 @@ function init() {
     'Kneel. The lesson is over.',
     'Another first-year, lost to the dark.',
   ];
+  const MORRIGAN_SPEED = 5.4 * 0.35; // 35% of the player's walking speed
+  const MORRIGAN_WAIT = 5;
+  let chaseDelay = MORRIGAN_WAIT;
+  let runeTimers = [];
+  let runeState = null;
   let hearts = 3;
   let invuln = 0;
   let freezeTimer = 0;
@@ -133,6 +138,7 @@ function init() {
   }
   function resetMorriganState() {
     hearts = 3; invuln = 0; freezeTimer = 0; spellCooldown = 0; tauntTimer = 4.5; danger = 0; heartbeatTimer = 0;
+    chaseDelay = MORRIGAN_WAIT;
     lastSpellHtml = '';
     updateHearts(); updateSpellHud();
     el.vignette.style.opacity = '0';
@@ -212,8 +218,8 @@ function init() {
     } else note.hidden = true;
   }
   function professorAnchor() {
-    const p = world.professor?.group?.position ?? { x: -3.5, z: -12.5 };
-    return new THREE.Vector3(p.x, 4.3 + Math.sin(elapsed * 1.6) * 0.05, p.z);
+    const p = world.quizProfessor?.group?.position ?? world.professor?.group?.position ?? { x: -3.5, z: -12.5 };
+    return new THREE.Vector3(p.x, 4.35 + Math.sin(elapsed * 1.6) * 0.05, p.z);
   }
   function professorSpeak(text, duration = 0) {
     if (!world.professor) return;
@@ -235,6 +241,7 @@ function init() {
   }
   function showMenu(message) {
     if (controller) { controller.stop(); controller = null; }
+    hideRunePuzzle();
     modalMode = null;
     nearest = null;
     state = 'menu';
@@ -348,6 +355,7 @@ function init() {
   }
   function showMap() {
     if (controller) { controller.stop(); controller = null; }
+    hideRunePuzzle();
     modalMode = null;
     nearest = null;
     state = 'map';
@@ -414,7 +422,11 @@ function init() {
   /* ---------- missions ---------- */
   const ctx = {
     world,
-    onComplete(score, detail) { handleMissionComplete(score, detail); },
+    onComplete(score, detail) {
+      const mission = WORLD_1_MISSIONS[missionIndex];
+      if (mission?.type === 'quiz') { startRunePuzzle(score, detail); return; }
+      handleMissionComplete(score, detail);
+    },
     onFail(reason, detail) { handleMissionFail(reason, detail); },
     onModal(open, mode) {
       if (open) {
@@ -422,9 +434,10 @@ function init() {
         player.setEnabled(false);
         player.exitPointerLock();
         setPrompt(null);
-        if (mode === 'quiz' && world.professor) {
-          const p = world.professor.group.position;
-          world.professor.setCasting?.(true);
+        const speaker = mode === 'quiz' ? (world.quizProfessor ?? world.professor) : null;
+        if (speaker) {
+          const p = speaker.group.position;
+          speaker.setCasting?.(true);
           player.startFocus(new THREE.Vector3(p.x, 2.5, p.z), 9999);
           professorSpeak('Pop quiz, first-year! Score 60 or above to keep your enrolment.', 0);
         }
@@ -434,11 +447,109 @@ function init() {
         if (mode === 'quiz') {
           player.clearFocus();
           world.removeSpeech('professor');
+          world.quizProfessor?.setCasting?.(false);
           world.professor?.setCasting?.(false);
         }
       }
     },
   };
+
+  /* ---------- rune sequence puzzle (after the Surprise Test) ---------- */
+  function clearRuneTimers() { for (const t of runeTimers) clearTimeout(t); runeTimers = []; }
+  function runeLater(fn, ms) { runeTimers.push(setTimeout(fn, ms)); }
+  function runeButtons() { return [...document.querySelectorAll('#rune-grid .rune-btn')]; }
+  function setRuneButtonsDisabled(disabled) { for (const b of runeButtons()) { b.disabled = disabled; b.classList.remove('is-lit'); } }
+  function hideRunePuzzle() {
+    clearRuneTimers();
+    runeState = null;
+    const overlay = $('overlay-rune');
+    if (overlay) overlay.hidden = true;
+    if (modalMode === 'rune') modalMode = null;
+  }
+  function startRunePuzzle(score, detail) {
+    clearRuneTimers();
+    modalMode = 'rune';
+    player.setEnabled(false);
+    player.exitPointerLock();
+    player.clearFocus();
+    setPrompt(null);
+    world.professor?.setCasting?.(false);
+    world.professor?.setFrozen?.(false);
+    world.quizProfessor?.setCasting?.(false);
+    danger = 0; heartbeatTimer = 0; el.vignette.style.opacity = '0';
+    hideScreens();
+    $('overlay-rune').hidden = false;
+    blurFocus();
+    runeState = { score, detail, round: 1, rounds: 3, sequence: [], input: 0, phase: 'show' };
+    startRuneRound();
+  }
+  function startRuneRound() {
+    const st = runeState;
+    if (!st) return;
+    clearRuneTimers();
+    const length = st.round + 1;
+    st.sequence = Array.from({ length }, () => Math.floor(Math.random() * 4));
+    st.input = 0;
+    st.phase = 'show';
+    $('rune-round').textContent = `Round ${st.round} of ${st.rounds}`;
+    $('rune-status').textContent = 'Watch the runes light up…';
+    $('rune-step').textContent = `${st.sequence.length} runes — memorize the order`;
+    setRuneButtonsDisabled(true);
+    const buttons = runeButtons();
+    st.sequence.forEach((rune, i) => {
+      runeLater(() => {
+        if (!runeState) return;
+        buttons[rune].classList.add('is-lit');
+        runeLater(() => buttons[rune].classList.remove('is-lit'), 420);
+      }, 550 + i * 700);
+    });
+    runeLater(() => {
+      if (!runeState) return;
+      st.phase = 'input';
+      st.input = 0;
+      setRuneButtonsDisabled(false);
+      $('rune-status').textContent = 'Your turn — repeat the order.';
+      $('rune-step').textContent = `0 / ${st.sequence.length}`;
+    }, 550 + st.sequence.length * 700 + 250);
+  }
+  function handleRuneClick(index) {
+    const st = runeState;
+    if (!st || st.phase !== 'input') return;
+    const buttons = runeButtons();
+    if (index === st.sequence[st.input]) {
+      buttons[index].classList.add('is-lit');
+      runeLater(() => buttons[index].classList.remove('is-lit'), 220);
+      st.input += 1;
+      $('rune-step').textContent = `${st.input} / ${st.sequence.length}`;
+      if (st.input >= st.sequence.length) {
+        st.phase = 'feedback';
+        setRuneButtonsDisabled(true);
+        if (st.round >= st.rounds) {
+          $('rune-status').textContent = 'The rune lock shatters. Well done.';
+          runeLater(() => {
+            if (!runeState) return;
+            const { score, detail } = st;
+            hideRunePuzzle();
+            handleMissionComplete(score, detail);
+          }, 750);
+        } else {
+          $('rune-status').textContent = 'Correct — the next runes are stirring…';
+          st.round += 1;
+          runeLater(() => { if (runeState) startRuneRound(); }, 900);
+        }
+      }
+    } else {
+      st.phase = 'feedback';
+      setRuneButtonsDisabled(true);
+      buttons[index].classList.add('is-wrong');
+      $('rune-status').textContent = 'Wrong rune — watch the pattern again.';
+      $('rune-step').textContent = 'Repeating round';
+      runeLater(() => {
+        buttons[index].classList.remove('is-wrong');
+        if (runeState) startRuneRound();
+      }, 1300);
+    }
+  }
   function beginMission(index) {
     if (controller) { controller.stop(); controller = null; }
     modalMode = null;
@@ -471,7 +582,7 @@ function init() {
     }
     $('btn-begin-mission').textContent = 'Begin Mission';
     if (mission.type === 'quiz') {
-      world.professor?.setCasting?.(false);
+      world.quizProfessor?.setCasting?.(false);
       professorSpeak('Pop quiz, first-year! Score 60 or above to keep your enrolment.', 0);
     }
     showScreen('overlay-mission-intro');
@@ -519,9 +630,10 @@ function init() {
     const px = player.position.x, pz = player.position.z;
     let dx = px - g.position.x, dz = pz - g.position.z;
     const dist = Math.hypot(dx, dz) || 0.0001;
-    if (freezeTimer <= 0) {
-      // Slower than the player, faster with every completed task.
-      const speed = 3.5 + missionIndex * 0.55;
+    if (chaseDelay > 0) chaseDelay = Math.max(0, chaseDelay - dt);
+    if (freezeTimer <= 0 && chaseDelay <= 0) {
+      // 35% of the player's walking speed, after a 5 second opening pause.
+      const speed = MORRIGAN_SPEED;
       const step = Math.min(dist, speed * dt);
       g.position.x = Math.max(-21, Math.min(21, g.position.x + (dx / dist) * step));
       g.position.z = Math.max(-32, Math.min(14.2, g.position.z + (dz / dist) * step));
@@ -599,6 +711,7 @@ function init() {
     showScreen('overlay-mission-complete');
   }
   function handleMissionFail(reason, detail) {
+    hideRunePuzzle();
     state = 'failure';
     player.setEnabled(false);
     player.exitPointerLock();
@@ -778,6 +891,11 @@ function init() {
     if (!card) return;
     selectLevel(Number(card.dataset.level));
   });
+  $('rune-grid').addEventListener('click', (e) => {
+    const btn = e.target.closest('.rune-btn');
+    if (!btn || btn.disabled) return;
+    handleRuneClick(Number(btn.dataset.rune));
+  });
   $('btn-begin-mission').addEventListener('click', startPlaying);
   $('btn-complete-next').addEventListener('click', () => {
     if (state !== 'complete') return;
@@ -786,6 +904,7 @@ function init() {
   });
   $('btn-retry-mission').addEventListener('click', () => {
     if (state !== 'failure') return;
+    hideRunePuzzle();
     beginMission(missionIndex);
   });
   $('btn-resume').addEventListener('click', resumeFromPause);

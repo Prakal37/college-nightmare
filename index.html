@@ -252,6 +252,26 @@
       </div>
     </section>
 
+    <!-- Rune sequence puzzle (after the Surprise Test quiz) -->
+    <section id="overlay-rune" class="screen overlay-screen" hidden>
+      <div class="panel panel-wide rune-panel">
+        <p class="eyebrow">Professor Morrigan's Rune Lock</p>
+        <h1>Repeat the Runes</h1>
+        <p class="lede" id="rune-status">Watch the runes light up…</p>
+        <div class="rune-progress">
+          <span id="rune-round">Round 1 of 3</span>
+          <span id="rune-step">Watch carefully</span>
+        </div>
+        <div class="rune-grid" id="rune-grid">
+          <button type="button" class="rune-btn" data-rune="0" aria-label="Rune 1"><span>ᚠ</span></button>
+          <button type="button" class="rune-btn" data-rune="1" aria-label="Rune 2"><span>ᚢ</span></button>
+          <button type="button" class="rune-btn" data-rune="2" aria-label="Rune 3"><span>ᚦ</span></button>
+          <button type="button" class="rune-btn" data-rune="3" aria-label="Rune 4"><span>ᚨ</span></button>
+        </div>
+        <p class="order-instructions">Morrigan is frozen in place while the rune lock is open. Repeat all 3 rounds to pass.</p>
+      </div>
+    </section>
+
     <!-- Reusable quiz mechanic UI -->
     <section id="overlay-quiz" class="screen overlay-screen" hidden>
       <div class="panel panel-wide quiz-panel" id="quiz-content"></div>

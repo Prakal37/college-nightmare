@@ -13,7 +13,7 @@ export class AcademyWorld extends WorldCore { constructor(scene) { super(scene);
       path: this.themedMat('path', { roughness: 0.9 }),
       wood: this.themedMat('wood', { roughness: 0.85 }),
       window: this.themedMat('windowEmissive', { emissiveKey: 'windowEmissive', emissiveIntensityKey: 'windowIntensity', roughness: 0.3 }),
-    }; this.spinners = []; this.pulsers = []; this.torches = []; this.books = []; this.witches = []; this.bursts = []; this.exits = new Map(); this.missionProps = new Map(); this.buildGround(); this.buildCastle(); this.buildGateAndWalls(); this.buildOuterGolden(); this.buildLibrary(); this.buildClassroom(); this.buildCursedDecor(); this.buildMissionProps(); this.professorMarker = buildProfessorMarker(-3.5, -12.5); this.cursedOnly.add(this.professorMarker.group); this.addThemeHook((t) => { this.barrier.group.visible = this.sealed && t > 0.95; }); this.applyTheme(0); this.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); loadAcademyScenery(this); }
+    }; this.spinners = []; this.pulsers = []; this.torches = []; this.books = []; this.witches = []; this.bursts = []; this.exits = new Map(); this.missionProps = new Map(); this.buildGround(); this.buildCastle(); this.buildGateAndWalls(); this.buildOuterGolden(); this.buildLibrary(); this.buildClassroom(); this.buildCursedDecor(); this.buildMissionProps(); this.professorMarker = buildProfessorMarker(-3.5, -12.5); this.professorMarker.group.position.y = 5.3; this.professorMarker.baseY = 5.3; this.cursedOnly.add(this.professorMarker.group); this.addThemeHook((t) => { this.barrier.group.visible = this.sealed && t > 0.95; }); this.applyTheme(0); this.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); loadAcademyScenery(this); }
   buildGround() { const m = this.m; const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 220), m.ground); ground.rotation.x = -Math.PI / 2; this.root.add(ground); const flat = (w, d, mat, x, y, z) => { const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); return mesh; }; this.root.add(flat(6.2, 26, m.path, 0, 0.015, 28.5)); this.root.add(flat(5, 16, m.path, 0, 0.015, 8)); const plaza = new THREE.Mesh(new THREE.CircleGeometry(9, 40), m.path); plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.02, -8); this.root.add(plaza); const rim = new THREE.Mesh(new THREE.TorusGeometry(9, 0.09, 6, 48), m.stoneDark); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.04, -8); this.root.add(rim); this.root.add(flat(11.4, 11.5, m.path, -17, 0.025, -27.05)); }
   buildCastle() { const m = this.m; this.root.add(box(26, 18, 10, m.stone, 0, 9, -39)); this.root.add(box(27, 0.8, 10.8, m.stoneDark, 0, 18.3, -39)); for (let i = 0; i < 11; i += 1) this.root.add(box(1.1, 1.1, 0.8, m.stone, -12 + i * 2.4, 19.1, -34.4)); this.root.add(box(8, 10, 8, m.stone, 0, 23, -39)); const mainRoof = new THREE.Mesh(new THREE.ConeGeometry(5.9, 10, 4), m.roof); mainRoof.rotation.y = Math.PI / 4; mainRoof.position.set(0, 33, -39); this.root.add(mainRoof); const finialMat = new THREE.MeshStandardMaterial({ color: 0xffd47a, emissive: 0xffb63d, emissiveIntensity: 1.2, roughness: 0.35, metalness: 0.5 }); for (const side of [-1, 1]) { const tower = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.4, 24, 10), m.stone); tower.position.set(side * 13, 12, -38); const roof = new THREE.Mesh(new THREE.ConeGeometry(4.3, 9, 10), m.roof); roof.position.set(side * 13, 28.5, -38); const finial = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), finialMat); finial.position.set(side * 13, 33.2, -38); this.root.add(tower, roof, finial); }
     for (const y of [6.5, 10.5, 14.5]) for (const x of [-10.5, -8, -5.5, 5.5, 8, 10.5]) this.root.add(box(0.9, 1.8, 0.12, m.window, x, y, -33.92)); for (const y of [22, 25]) for (const x of [-2.4, 2.4]) this.root.add(box(0.9, 1.5, 0.12, m.window, x, y, -34.92)); const rose = new THREE.Mesh(new THREE.CircleGeometry(1.7, 20), m.window); rose.position.set(0, 12.5, -33.9); const roseFrame = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.2, 8, 24), m.stoneDark); roseFrame.position.set(0, 12.5, -33.88); this.root.add(rose, roseFrame); this.root.add(box(5, 6.5, 0.2, m.stoneDark, 0, 3.25, -33.88)); this.root.add(box(8, 6, 1.2, m.stone, 20, 3, -34.2)); this.boxCollider(-16.2, 16.2, -44.5, -33.6); this.boxCollider(16.2, 24, -35, -33.6); for (const side of [-1, 1]) { const spire = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2, 32, 8), m.stone); spire.position.set(side * 21, 16, -38); const tip = new THREE.Mesh(new THREE.ConeGeometry(2.6, 8, 8), m.roof); tip.position.set(side * 21, 36.5, -38); this.cursedOnly.add(spire, tip); }
@@ -73,6 +73,17 @@ export class AcademyWorld extends WorldCore { constructor(scene) { super(scene);
       else if (!npc.professor) this.circleCollider(npc.x, npc.z, 0.68 * (npc.scale ?? 1));
     }
     this.professor = this.witches[0];
+    // Separate static Professor Morrigan at the quiz spot (chaser uses this.professor).
+    const quizFace = Math.atan2(3.5, 6.5);
+    const quizProf = buildWitch({ x: -3.5, z: -12.5, professor: true, scale: 1.45, face: quizFace, phase: 0.9 });
+    this.cursedOnly.add(quizProf.group);
+    this.witches.push(quizProf);
+    this.quizProfessor = quizProf;
+    const talkLabel = makeLabelSprite('E to talk', { scale: 0.9, color: '#ffe6a1' });
+    talkLabel.position.set(0, 4.75, 0);
+    talkLabel.visible = false;
+    quizProf.group.add(talkLabel);
+    quizProf.talkLabel = talkLabel;
   }
   buildMissionProps() {
     for (const mission of WORLD_1_MISSIONS) {
@@ -115,7 +126,10 @@ export class AcademyWorld extends WorldCore { constructor(scene) { super(scene);
   setMissionActive(mission, active) {
     const groups = this.missionProps.get(mission.id);
     if (groups) for (const group of groups.values()) group.visible = active;
-    if (mission.type === 'quiz') this.professorMarker.group.visible = active;
+    if (mission.type === 'quiz') {
+      this.professorMarker.group.visible = active;
+      if (this.quizProfessor?.talkLabel) this.quizProfessor.talkLabel.visible = active;
+    }
     if (active && mission.exit) this.setExitUnlocked(mission, mission.exit, false);
   }
   setItemHidden(mission, itemId, hidden) {
@@ -151,41 +165,23 @@ export class AcademyWorld extends WorldCore { constructor(scene) { super(scene);
       t.core.scale.setScalar(0.9 + 0.15 * Math.sin(elapsed * 13 + t.phase));
       t.flame.rotation.y += dt * 1.6;
     }
-    for (const b of this.books) {
-      b.group.position.y = b.baseY + Math.sin(elapsed * 1.2 + b.phase) * 0.35;
-      b.group.rotation.y += dt * 0.35;
-      b.group.rotation.z = Math.sin(elapsed * 0.8 + b.phase) * 0.16;
-    }
+    for (const b of this.books) { b.group.position.y = b.baseY + Math.sin(elapsed * 1.2 + b.phase) * 0.35; b.group.rotation.y += dt * 0.35; b.group.rotation.z = Math.sin(elapsed * 0.8 + b.phase) * 0.16; }
     for (const w of this.witches) {
       if (w.update) w.update(dt, elapsed);
       if (w.orb) { w.orb.scale.setScalar(1 + 0.12 * Math.sin(elapsed * 4 + w.phase)); w.orbMat.emissiveIntensity = 2 + 0.5 * Math.sin(elapsed * 4 + w.phase); }
     }
     if (this.professorMarker.group.visible) {
-      this.professorMarker.gem.rotation.y += dt * 1.8;
-      this.professorMarker.ring.rotation.z += dt * 1.2;
+      this.professorMarker.gem.rotation.y += dt * 1.8; this.professorMarker.ring.rotation.z += dt * 1.2;
       this.professorMarker.group.position.y = this.professorMarker.baseY + Math.sin(elapsed * 2.4) * 0.12;
     }
-    for (const s of this.spinners) {
-      if (!s.group.visible) continue;
-      s.group.position.y = s.baseY + Math.sin(elapsed * 2 + s.phase) * 0.12;
-      s.group.rotation.y += dt * s.spin;
-    }
-    for (const p of this.pulsers) {
-      if (!p.group.visible) continue;
-      p.group.scale.setScalar(1 + 0.06 * Math.sin(elapsed * 3 + p.phase));
-      p.ring.rotation.z += dt * 0.5;
-    }
+    for (const s of this.spinners) { if (!s.group.visible) continue; s.group.position.y = s.baseY + Math.sin(elapsed * 2 + s.phase) * 0.12; s.group.rotation.y += dt * s.spin; }
+    for (const p of this.pulsers) { if (!p.group.visible) continue; p.group.scale.setScalar(1 + 0.06 * Math.sin(elapsed * 3 + p.phase)); p.ring.rotation.z += dt * 0.5; }
     for (const rec of this.exits.values()) {
       if (!rec.group.visible) continue;
       rec.ringA.rotation.z += dt * (rec.unlocked ? 1.4 : 0.35);
       rec.ringB.rotation.z -= dt * (rec.unlocked ? 1.1 : 0.25);
-      if (rec.unlocked) {
-        rec.portalMat.opacity = 0.75 + 0.15 * Math.sin(elapsed * 3);
-        rec.ringMat.opacity = 0.7 + 0.25 * Math.sin(elapsed * 2.5);
-      }
+      if (rec.unlocked) { rec.portalMat.opacity = 0.75 + 0.15 * Math.sin(elapsed * 3); rec.ringMat.opacity = 0.7 + 0.25 * Math.sin(elapsed * 2.5); }
     }
-    if (this.barrier.group.visible) {
-      this.barrier.mat.opacity = 0.18 + 0.1 * Math.abs(Math.sin(elapsed * 1.8));
-    }
+    if (this.barrier.group.visible) this.barrier.mat.opacity = 0.18 + 0.1 * Math.abs(Math.sin(elapsed * 1.8));
   }
 }
