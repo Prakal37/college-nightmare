@@ -386,7 +386,7 @@ export function quizModal({ world, mission, step, session }) {
 export function orderModal({ world, mission, step, session }) {
   const boss = Boolean(mission.boss);
   const trialNo = mission.steps.indexOf(step) + 1;
-  const cardClass = boss ? 'is-boss' : '';
+  const cardClass = `is-order${boss ? ' is-boss' : ''}`;
   const kicker = boss ? `${world.year} &middot; The Witch Queen &middot; Trial ${trialNo} of ${mission.steps.length}` : `${world.year} &middot; ${esc(mission.title)}`;
   const title = boss ? 'Trial of Threads' : step.stationName;
   const items = step.items;

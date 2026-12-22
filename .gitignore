@@ -3,3 +3,12 @@ dist/
 artifacts/
 test-results/
 *.log
+.env
+.env.*
+*.pem
+*.key
+*.p12
+.npmrc
+.netrc
+.DS_Store
+Thumbs.db

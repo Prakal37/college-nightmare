@@ -944,6 +944,52 @@ button {
     0 0 90px rgba(255, 50, 80, 0.22);
 }
 
+/* Order puzzle: a little denser so all slots and the submit row fit on 900px-tall screens. */
+.modal-card.is-order {
+  width: min(94vw, 620px);
+  padding: clamp(18px, 2.4vw, 26px);
+}
+.modal-card.is-order .modal-title {
+  margin-bottom: 8px;
+}
+.modal-card.is-order .modal-quote {
+  margin: 6px 0 10px;
+  padding: 9px 14px;
+  font-size: 14px;
+}
+.modal-card.is-order .order-prompt {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.modal-card.is-order .order-slots {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.modal-card.is-order .order-slot {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 13.5px;
+}
+.modal-card.is-order .order-pool {
+  gap: 6px;
+}
+.modal-card.is-order .order-item {
+  padding: 8px 12px;
+  font-size: 13.5px;
+}
+.modal-card.is-order .order-pool-label {
+  margin-bottom: 6px;
+}
+.modal-card.is-order .order-feedback {
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.modal-card.is-order .modal-actions {
+  margin-top: 10px !important;
+}
+
 .modal-close {
   position: absolute;
   top: 14px;
