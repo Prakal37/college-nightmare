@@ -13,7 +13,7 @@ export class AcademyWorld extends WorldCore { constructor(scene) { super(scene);
       path: this.themedMat('path', { roughness: 0.9 }),
       wood: this.themedMat('wood', { roughness: 0.85 }),
       window: this.themedMat('windowEmissive', { emissiveKey: 'windowEmissive', emissiveIntensityKey: 'windowIntensity', roughness: 0.3 }),
-    }; this.spinners = []; this.pulsers = []; this.torches = []; this.books = []; this.witches = []; this.exits = new Map(); this.missionProps = new Map(); this.buildGround(); this.buildCastle(); this.buildGateAndWalls(); this.buildOuterGolden(); this.buildLibrary(); this.buildClassroom(); this.buildCursedDecor(); this.buildMissionProps(); this.professorMarker = buildProfessorMarker(-3.5, -12.5); this.cursedOnly.add(this.professorMarker.group); this.addThemeHook((t) => { this.barrier.group.visible = this.sealed && t > 0.95; }); this.applyTheme(0); this.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); loadAcademyScenery(this); }
+    }; this.spinners = []; this.pulsers = []; this.torches = []; this.books = []; this.witches = []; this.bursts = []; this.exits = new Map(); this.missionProps = new Map(); this.buildGround(); this.buildCastle(); this.buildGateAndWalls(); this.buildOuterGolden(); this.buildLibrary(); this.buildClassroom(); this.buildCursedDecor(); this.buildMissionProps(); this.professorMarker = buildProfessorMarker(-3.5, -12.5); this.cursedOnly.add(this.professorMarker.group); this.addThemeHook((t) => { this.barrier.group.visible = this.sealed && t > 0.95; }); this.applyTheme(0); this.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); loadAcademyScenery(this); }
   buildGround() { const m = this.m; const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 220), m.ground); ground.rotation.x = -Math.PI / 2; this.root.add(ground); const flat = (w, d, mat, x, y, z) => { const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); return mesh; }; this.root.add(flat(6.2, 26, m.path, 0, 0.015, 28.5)); this.root.add(flat(5, 16, m.path, 0, 0.015, 8)); const plaza = new THREE.Mesh(new THREE.CircleGeometry(9, 40), m.path); plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.02, -8); this.root.add(plaza); const rim = new THREE.Mesh(new THREE.TorusGeometry(9, 0.09, 6, 48), m.stoneDark); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.04, -8); this.root.add(rim); this.root.add(flat(11.4, 11.5, m.path, -17, 0.025, -27.05)); }
   buildCastle() { const m = this.m; this.root.add(box(26, 18, 10, m.stone, 0, 9, -39)); this.root.add(box(27, 0.8, 10.8, m.stoneDark, 0, 18.3, -39)); for (let i = 0; i < 11; i += 1) this.root.add(box(1.1, 1.1, 0.8, m.stone, -12 + i * 2.4, 19.1, -34.4)); this.root.add(box(8, 10, 8, m.stone, 0, 23, -39)); const mainRoof = new THREE.Mesh(new THREE.ConeGeometry(5.9, 10, 4), m.roof); mainRoof.rotation.y = Math.PI / 4; mainRoof.position.set(0, 33, -39); this.root.add(mainRoof); const finialMat = new THREE.MeshStandardMaterial({ color: 0xffd47a, emissive: 0xffb63d, emissiveIntensity: 1.2, roughness: 0.35, metalness: 0.5 }); for (const side of [-1, 1]) { const tower = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.4, 24, 10), m.stone); tower.position.set(side * 13, 12, -38); const roof = new THREE.Mesh(new THREE.ConeGeometry(4.3, 9, 10), m.roof); roof.position.set(side * 13, 28.5, -38); const finial = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), finialMat); finial.position.set(side * 13, 33.2, -38); this.root.add(tower, roof, finial); }
     for (const y of [6.5, 10.5, 14.5]) for (const x of [-10.5, -8, -5.5, 5.5, 8, 10.5]) this.root.add(box(0.9, 1.8, 0.12, m.window, x, y, -33.92)); for (const y of [22, 25]) for (const x of [-2.4, 2.4]) this.root.add(box(0.9, 1.5, 0.12, m.window, x, y, -34.92)); const rose = new THREE.Mesh(new THREE.CircleGeometry(1.7, 20), m.window); rose.position.set(0, 12.5, -33.9); const roseFrame = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.2, 8, 24), m.stoneDark); roseFrame.position.set(0, 12.5, -33.88); this.root.add(rose, roseFrame); this.root.add(box(5, 6.5, 0.2, m.stoneDark, 0, 3.25, -33.88)); this.root.add(box(8, 6, 1.2, m.stone, 20, 3, -34.2)); this.boxCollider(-16.2, 16.2, -44.5, -33.6); this.boxCollider(16.2, 24, -35, -33.6); for (const side of [-1, 1]) { const spire = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2, 32, 8), m.stone); spire.position.set(side * 21, 16, -38); const tip = new THREE.Mesh(new THREE.ConeGeometry(2.6, 8, 8), m.roof); tip.position.set(side * 21, 36.5, -38); this.cursedOnly.add(spire, tip); }
@@ -57,7 +57,7 @@ export class AcademyWorld extends WorldCore { constructor(scene) { super(scene);
       this.books.push(book);
     });
     const npcs = [
-      { x: -3.5, z: -12.5, professor: true, scale: 1.15, phase: 0.3 },
+      { x: -3.5, z: -12.5, professor: true, scale: 1.45, phase: 0.3 },
       { x: 7.5, z: -7, phase: 1.2 },
       { x: -12.5, z: 8.5, phase: 2.4 },
       { x: 13, z: -22, phase: 3.1 },
@@ -70,7 +70,7 @@ export class AcademyWorld extends WorldCore { constructor(scene) { super(scene);
       this.cursedOnly.add(witch.group);
       this.witches.push(witch);
       if (npc.ghost) this.ghost = witch;
-      else this.circleCollider(npc.x, npc.z, 0.68 * (npc.scale ?? 1));
+      else if (!npc.professor) this.circleCollider(npc.x, npc.z, 0.68 * (npc.scale ?? 1));
     }
     this.professor = this.witches[0];
   }
@@ -130,8 +130,20 @@ export class AcademyWorld extends WorldCore { constructor(scene) { super(scene);
     rec.portalMat.opacity = unlocked ? 0.85 : 0.55;
     rec.ringMat.color.setHex(unlocked ? 0xffe08a : 0x9b5cff);
   }
+  lightBurst(x, z) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.85, depthWrite: false });
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), mat); orb.position.set(x, 1.4, z);
+    const light = new THREE.PointLight(0xfff0c0, 90, 26, 1.6); light.position.set(x, 2.2, z);
+    this.root.add(orb, light);
+    this.bursts.push({ orb, mat, light, age: 0, life: 0.55 });
+  }
   update(dt, elapsed, camera) {
     super.updateTheme(dt, elapsed, camera);
+    for (let i = this.bursts.length - 1; i >= 0; i -= 1) {
+      const b = this.bursts[i]; b.age += dt; const k = b.age / b.life;
+      b.orb.scale.setScalar(1 + k * 4.5); b.mat.opacity = Math.max(0, 0.85 * (1 - k)); b.light.intensity = 90 * Math.max(0, 1 - k);
+      if (k >= 1) { this.root.remove(b.orb, b.light); b.orb.geometry.dispose(); b.mat.dispose(); this.bursts.splice(i, 1); }
+    }
     for (const t of this.torches) {
       if (!t.group.visible) continue;
       const flicker = 1 + 0.18 * Math.sin(elapsed * 11 + t.phase);

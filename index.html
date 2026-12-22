@@ -20,6 +20,11 @@
 
     <!-- Shared HUD -->
     <div id="hud" hidden>
+      <div id="danger-vignette" aria-hidden="true"></div>
+      <div class="hud-hearts hud-panel" id="hud-hearts" aria-label="Hearts">
+        <span class="hearts-row" id="hearts-row"></span>
+        <span class="spell-chip" id="spell-status"><kbd>Q</kbd> Light Spell</span>
+      </div>
       <div class="hud-top">
         <div class="hud-panel hud-mission">
           <span class="hud-eyebrow" id="hud-world">World 1 — Cursed Academy</span>
@@ -48,6 +53,7 @@
         <span><kbd>Shift</kbd> run</span>
         <span><kbd>Mouse</kbd> camera</span>
         <span><kbd>E</kbd> interact</span>
+        <span><kbd>Q</kbd> light spell</span>
         <span><kbd>Esc</kbd> pause</span>
       </div>
     </div>

@@ -50,6 +50,7 @@ function init() {
     objectives: $('hud-objectives'), objectiveList: $('objective-list'), prompt: $('interact-prompt'),
     promptText: $('interact-prompt-text'), clickHint: $('click-hint'), controlsHint: $('controls-hint'),
     nameInput: $('player-name'), nameError: $('name-error'), fade: $('scene-fade'), fadeText: $('scene-fade-text'),
+    hearts: $('hearts-row'), spellStatus: $('spell-status'), vignette: $('danger-vignette'),
   };
   const toast = document.createElement('div');
   toast.id = 'game-toast';
@@ -70,6 +71,78 @@ function init() {
   let settingsFromPause = false;
   let elapsed = 0;
   let lastTime = performance.now();
+
+  /* ---------- Professor Morrigan (chaser) state ---------- */
+  const MORRIGAN_TAUNTS = [
+    'The academy devours the unprepared.',
+    'You cannot outrun the curriculum.',
+    'Your name will fade from the register.',
+    'Every corridor ends in my shadow.',
+    'Kneel. The lesson is over.',
+    'Another first-year, lost to the dark.',
+  ];
+  let hearts = 3;
+  let invuln = 0;
+  let freezeTimer = 0;
+  let spellCooldown = 0;
+  let tauntTimer = 5;
+  let danger = 0;
+  let heartbeatTimer = 0;
+  let audioCtx = null;
+  let lastSpellHtml = '';
+
+  function updateHearts() {
+    el.hearts.innerHTML = '';
+    for (let i = 0; i < 3; i += 1) {
+      const span = document.createElement('span');
+      span.className = `heart${i < hearts ? '' : ' is-lost'}`;
+      span.textContent = '♥';
+      el.hearts.appendChild(span);
+    }
+  }
+  function updateSpellHud() {
+    let html = '<kbd>Q</kbd> Light Spell ready';
+    let cls = 'is-ready';
+    if (freezeTimer > 0) { html = `Frozen ${freezeTimer.toFixed(1)}s`; cls = 'is-frozen'; }
+    else if (spellCooldown > 0) { html = `<kbd>Q</kbd> Light Spell ${spellCooldown.toFixed(1)}s`; cls = 'is-cooling'; }
+    if (html === lastSpellHtml) return;
+    lastSpellHtml = html;
+    el.spellStatus.innerHTML = html;
+    el.spellStatus.className = `spell-chip ${cls}`;
+  }
+  function playHeartbeat(intensity = 0.6) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const vol = 0.06 + 0.12 * intensity;
+      for (const [offset, freq, peak] of [[0, 58, vol], [0.16, 46, vol * 0.7]]) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + offset);
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(peak, now + offset + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.22);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now + offset); osc.stop(now + offset + 0.26);
+      }
+    } catch { /* audio is optional */ }
+  }
+  function resetMorriganState() {
+    hearts = 3; invuln = 0; freezeTimer = 0; spellCooldown = 0; tauntTimer = 4.5; danger = 0; heartbeatTimer = 0;
+    lastSpellHtml = '';
+    updateHearts(); updateSpellHud();
+    el.vignette.style.opacity = '0';
+    world.removeSpeech('morrigan');
+    if (world.professor) {
+      world.professor.group.position.set(0, 0, -6);
+      world.professor.setFrozen?.(false);
+      world.professor.setCasting?.(false);
+    }
+  }
 
   /* ---------- overlay helpers ---------- */
   function hideScreens() { for (const s of screens) if (s) s.hidden = true; }
@@ -140,7 +213,7 @@ function init() {
   }
   function professorAnchor() {
     const p = world.professor?.group?.position ?? { x: -3.5, z: -12.5 };
-    return new THREE.Vector3(p.x, 3.15 + Math.sin(elapsed * 1.6) * 0.05, p.z);
+    return new THREE.Vector3(p.x, 4.3 + Math.sin(elapsed * 1.6) * 0.05, p.z);
   }
   function professorSpeak(text, duration = 0) {
     if (!world.professor) return;
@@ -167,6 +240,7 @@ function init() {
     state = 'menu';
     player.setEnabled(false);
     player.exitPointerLock();
+    danger = 0; heartbeatTimer = 0; freezeTimer = 0; el.vignette.style.opacity = '0';
     hideScreens();
     hud.hidden = true;
     el.fade.hidden = true;
@@ -214,6 +288,7 @@ function init() {
     el.controlsHint.hidden = false;
     state = 'opening';
     missionIndex = 0;
+    danger = 0; heartbeatTimer = 0; freezeTimer = 0; el.vignette.style.opacity = '0';
     player.setEnabled(true);
     updateHud({
       title: 'The Golden Gate',
@@ -281,6 +356,8 @@ function init() {
     player.clearFocus();
     clearSpeeches();
     world.professor?.setCasting?.(false);
+    world.professor?.setFrozen?.(false);
+    danger = 0; heartbeatTimer = 0; freezeTimer = 0; el.vignette.style.opacity = '0';
     for (const m of WORLD_1_MISSIONS) world.setMissionActive(m, false);
     hideScreens();
     hideFade();
@@ -399,6 +476,75 @@ function init() {
     }
     showScreen('overlay-mission-intro');
   }
+  function tryCastSpell() {
+    if (state !== 'playing' || modalMode || !controller) return;
+    if (freezeTimer > 0 || spellCooldown > 0) return;
+    freezeTimer = 3;
+    spellCooldown = 8;
+    world.lightBurst(player.position.x, player.position.z);
+    const p = world.professor.group.position;
+    world.professor.setFrozen?.(true);
+    world.setSpeech('morrigan', 'Light... how quaint. It will not last.', new THREE.Vector3(p.x, 4.3, p.z), 2.6);
+    tauntTimer = 4.5;
+    updateSpellHud();
+  }
+  function catchPlayer(morrigan, nx, nz) {
+    hearts -= 1;
+    updateHearts();
+    const g = morrigan.group;
+    if (hearts <= 0) {
+      world.setSpeech('morrigan', 'Class dismissed — permanently.', new THREE.Vector3(g.position.x, 4.3, g.position.z), 3);
+      handleMissionFail('Professor Morrigan caught you. Your last heart is gone.', { mission: WORLD_1_MISSIONS[missionIndex], title: 'Caught by Morrigan' });
+      return;
+    }
+    invuln = 2.6;
+    player.position.x = Math.max(-21, Math.min(21, player.position.x + nx * 5.5));
+    player.position.z = Math.max(-32, Math.min(14.0, player.position.z + nz * 5.5));
+    player.resolveCollisions(player.position);
+    player.snapCamera();
+    g.position.x = Math.max(-21, Math.min(21, player.position.x - nx * 9));
+    g.position.z = Math.max(-32, Math.min(14.0, player.position.z - nz * 9));
+    world.setSpeech('morrigan', 'Pathetic. The dark takes you.', new THREE.Vector3(g.position.x, 4.3, g.position.z), 2.4);
+    tauntTimer = 5;
+    showToast(`Morrigan caught you! ${hearts} heart${hearts === 1 ? '' : 's'} left.`);
+  }
+  function updateMorrigan(dt) {
+    const morrigan = world.professor;
+    if (!morrigan) return;
+    if (invuln > 0) invuln = Math.max(0, invuln - dt);
+    if (spellCooldown > 0) spellCooldown = Math.max(0, spellCooldown - dt);
+    if (freezeTimer > 0) { freezeTimer = Math.max(0, freezeTimer - dt); morrigan.setFrozen?.(true); }
+    else morrigan.setFrozen?.(false);
+    const g = morrigan.group;
+    const px = player.position.x, pz = player.position.z;
+    let dx = px - g.position.x, dz = pz - g.position.z;
+    const dist = Math.hypot(dx, dz) || 0.0001;
+    if (freezeTimer <= 0) {
+      // Slower than the player, faster with every completed task.
+      const speed = 3.5 + missionIndex * 0.55;
+      const step = Math.min(dist, speed * dt);
+      g.position.x = Math.max(-21, Math.min(21, g.position.x + (dx / dist) * step));
+      g.position.z = Math.max(-32, Math.min(14.2, g.position.z + (dz / dist) * step));
+      g.rotation.y = Math.atan2(dx, dz);
+    }
+    dx = px - g.position.x; dz = pz - g.position.z;
+    const d2 = Math.hypot(dx, dz) || 0.0001;
+    const near = Math.max(0, Math.min(1, (8 - d2) / 6));
+    danger = near * (freezeTimer > 0 ? 0.3 : 1);
+    el.vignette.style.opacity = (danger * (0.7 + 0.18 * Math.sin(elapsed * 9))).toFixed(3);
+    if (danger > 0.22) {
+      heartbeatTimer -= dt;
+      if (heartbeatTimer <= 0) { playHeartbeat(danger); heartbeatTimer = 1.15 - 0.55 * danger; }
+    } else heartbeatTimer = 0;
+    tauntTimer -= dt;
+    if (tauntTimer <= 0 && freezeTimer <= 0) {
+      const line = MORRIGAN_TAUNTS[Math.floor(Math.random() * MORRIGAN_TAUNTS.length)];
+      world.setSpeech('morrigan', line, new THREE.Vector3(g.position.x, 4.3, g.position.z), 3.2);
+      tauntTimer = 6.5 + Math.random() * 3.5;
+    }
+    if (invuln <= 0 && freezeTimer <= 0 && d2 < 1.5) catchPlayer(morrigan, dx / d2, dz / d2);
+    updateSpellHud();
+  }
   function startPlaying() {
     if (state !== 'intro') return;
     hideScreens();
@@ -408,8 +554,10 @@ function init() {
     player.setEnabled(true);
     player.snapCamera();
     player.startFlyIn(2.4);
+    resetMorriganState();
     const mission = WORLD_1_MISSIONS[missionIndex];
     if (mission.type === 'quiz') professorSpeak('Pop quiz, first-year! Score 60 or above to keep your enrolment.', 6);
+    else if (missionIndex === 0) world.setSpeech('morrigan', 'Welcome to my academy, first-year.', new THREE.Vector3(0, 4.3, -6), 3.6);
   }
   function handleMissionComplete(score, detail) {
     const mission = WORLD_1_MISSIONS[missionIndex];
@@ -420,7 +568,10 @@ function init() {
     setPrompt(null);
     player.clearFocus();
     world.removeSpeech('professor');
+    world.removeSpeech('morrigan');
     world.professor?.setCasting?.(false);
+    world.professor?.setFrozen?.(false);
+    danger = 0; heartbeatTimer = 0; freezeTimer = 0; el.vignette.style.opacity = '0';
     player.playAction('Cheer');
     if (save) {
       save.worlds[1].missionScores[mission.id] = safeScore;
@@ -455,9 +606,11 @@ function init() {
     player.clearFocus();
     clearSpeeches();
     world.professor?.setCasting?.(false);
+    world.professor?.setFrozen?.(false);
+    danger = 0; heartbeatTimer = 0; el.vignette.style.opacity = '0'; freezeTimer = 0;
     const mission = WORLD_1_MISSIONS[missionIndex];
     world.setMissionActive(mission, false);
-    $('failure-title').textContent = mission.type === 'quiz' ? 'Test Failed' : "Time's Up";
+    $('failure-title').textContent = detail?.title ?? (mission.type === 'quiz' ? 'Test Failed' : "Time's Up");
     $('failure-reason').textContent = reason;
     const scoreEl = $('failure-score');
     if (detail?.showScore) { scoreEl.textContent = `Score: ${clampScore(detail.score)} / 100`; scoreEl.hidden = false; }
@@ -479,6 +632,8 @@ function init() {
     setPrompt(null);
     player.clearFocus();
     clearSpeeches();
+    danger = 0; heartbeatTimer = 0; freezeTimer = 0; el.vignette.style.opacity = '0';
+    world.professor?.setFrozen?.(false);
     for (const m of WORLD_1_MISSIONS) world.setMissionActive(m, false);
     $('world-complete-name').textContent = `Well fought, ${save.playerName}. You survived your first year at the Cursed Academy.`;
     const rows = $('world-results-rows');
@@ -639,6 +794,7 @@ function init() {
   $('btn-pause-quit').addEventListener('click', () => showMenu());
 
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyQ' && !e.repeat) { tryCastSpell(); return; }
     if (e.code === 'KeyE' && !e.repeat) { tryInteract(); return; }
     if (e.code === 'Escape') {
       if (state === 'paused' && $('overlay-pause').hidden) { closeSettings(); return; }
@@ -692,6 +848,7 @@ function init() {
       if (state === 'playing' && controller) {
         controller.update(dt);
         if (state === 'playing') {
+          if (!modalMode) updateMorrigan(dt);
           updateInteractions();
           const mission = WORLD_1_MISSIONS[missionIndex];
           updateHud({
@@ -708,6 +865,7 @@ function init() {
       player.update(dt, { motion: false });
     }
 
+    if (state !== 'playing' || modalMode) { danger = 0; heartbeatTimer = 0; el.vignette.style.opacity = '0'; }
     const needHint = isActivePlay() && !modalMode && !player.isPointerLocked();
     el.clickHint.hidden = !needHint;
     el.controlsHint.hidden = !isActivePlay() && state !== 'paused';
